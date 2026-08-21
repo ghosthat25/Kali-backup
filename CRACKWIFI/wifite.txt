@@ -1,0 +1,137 @@
+**Wifite2** est l'un des outils préférés des auditeurs en cybersécurité car il automatise presque tout le processus : passage en mode moniteur, scan des réseaux, capture de handshakes et lancement des attaques.
+
+Voici comment l'utiliser proprement et les meilleures options pour ton projet.
+
+---
+
+### 1. Préparation et Lancement
+
+Avant de commencer, assure-toi que ta carte WiFi supporte le **mode moniteur** et l'**injection de paquets**.
+
+Ouvre un terminal en root (ou utilise `sudo`) :
+
+```bash
+sudo wifite
+
+```
+
+### 2. Le Déroulement de l'Attaque
+
+Une fois lancé, Wifite suit généralement ce cycle :
+
+1. **Scan (Étape 1) :** Il liste tous les réseaux à portée. Tu verras le nom (ESSID), le canal (CH), et si des clients sont connectés.
+2. **Sélection (Étape 2) :** Une fois que tu vois ta cible, appuie sur `Ctrl+C`. Wifite te demandera alors le numéro de la cible (ex: `1`, `2` ou `all`).
+3. **Attaque (Étape 3) :** Il va tenter plusieurs méthodes (PMKID, Handshake, WPS) automatiquement.
+
+---
+
+### 3. Les Options "Pro" pour ton Projet
+
+Puisque tu cherches à utiliser des **listes de mots puissantes** et des **attaques optimisées**, voici les commandes à connaître :
+
+#### A. Utiliser ta liste de mots personnalisée
+
+Par défaut, Wifite utilise une petite liste. Pour lui donner ta liste de mots (comme `rockyou.txt` ou une liste de numéros locaux), utilise l'option `--dict` :
+
+```bash
+sudo wifite --dict /usr/share/wordlists/rockyou.txt
+
+```
+
+#### B. Cibler uniquement le Handshake (WPA)
+
+Si tu ne veux pas perdre de temps avec le WPS ou d'autres protocoles et te concentrer sur la capture pour ton audit :
+
+```bash
+sudo wifite --wpa
+
+```
+
+#### C. L'attaque "Invisible" (PMKID)
+
+C'est la méthode la plus moderne. Elle permet de récupérer des données de craquage **sans qu'aucun utilisateur ne soit connecté au WiFi**. Wifite le tente par défaut, mais tu peux forcer uniquement cette méthode :
+
+```bash
+sudo wifite --pmkid
+
+```
+
+---
+
+### 4. Résumé des commandes utiles
+
+| Commande | Description |
+| --- | --- |
+| `wifite --help` | Voir toutes les options disponibles. |
+| `wifite --kill` | Tue les processus qui pourraient bloquer la carte WiFi. |
+| `wifite -i wlan0` | Spécifie manuellement l'interface réseau à utiliser. |
+| `wifite --infinite` | Continue d'attaquer les cibles en boucle. |
+
+### 5. Où sont les fichiers capturés ?
+
+Une fois que Wifite réussit une capture, il enregistre les fichiers (handshakes) dans le dossier :
+`out/hs/` (dans le répertoire où tu as lancé la commande).
+
+Tu pourras ensuite prendre ces fichiers `.cap` ou `.hc22000` et utiliser **Hashcat** avec les **attaques par règles** que nous avons vues ensemble pour un craquage beaucoup plus rapide.
+
+**Astuce :** Si tu es sur un ordinates attention à ce que ta carte réseau interne soit bien reconnue par Kali. Si ce n'est pas le cas, l'utilisation d'une antenne USB type *Alfa Network* est souvent indispensable.
+Est-ce que ta carte WiFi est déjà bien reconnue en mode moniteur ?
+
+
+________________________________________________________________________________________________________________________________________________________________________________________________________________________
+
+
+C'est parfait. Si ta carte est prête, tu as déjà fait la moitié du chemin.
+
+Pour que ton test soit vraiment efficace (surtout dans le cadre d'un audit ou d'un mémoire), voici la procédure "pro" que je te conseille de suivre pour combiner **Wifite2** et la puissance de **Hashcat**.
+
+---
+
+### Étape 1 : La Capture avec Wifite2
+
+Lance Wifite en lui demandant de ne pas perdre de temps à craquer sur place (car le processeur de ton PC est souvent trop lent pour ça) :
+
+```bash
+sudo wifite --wpa --dict none
+
+```
+
+* `--wpa` : Se concentre sur les réseaux modernes.
+* `--dict none` : On lui demande de **ne pas essayer de craquer**. On veut juste qu'il récupère le fichier de capture (le handshake) proprement.
+
+Une fois que tu as obtenu un message indiquant "Handshake captured", quitte avec `Ctrl+C`.
+
+---
+
+### Étape 2 : Localiser ton fichier
+
+Wifite dépose ses captures dans un dossier nommé `hs` (souvent situé là où tu as lancé la commande). Cherche un fichier qui finit par `.cap` ou `.hc22000`.
+
+---
+
+### Étape 3 : Le passage au "Niveau Supérieur" (Hashcat)
+
+Maintenant que tu as ton fichier de capture, utilise la puissance de ta carte graphique (GPU) avec **Hashcat**. C'est ici que tu vas appliquer ta **bibliothèque complète** et tes **règles**.
+
+Si ton fichier est un `.hc22000` (le format moderne), utilise cette commande :
+
+```bash
+hashcat -m 22000 ton_fichier.hc22000 /usr/share/wordlists/rockyou.txt -r /usr/share/hashcat/rules/best64.rule
+
+```
+
+**Pourquoi faire comme ça ?**
+
+1. **Vitesse :** Wifite craque avec le processeur (CPU), Hashcat utilise la carte graphique (GPU). C'est jusqu'à 100 fois plus rapide.
+2. **Intelligence :** Avec l'option `-r`, tu ne testes pas seulement les mots de ta liste, mais toutes leurs variantes (majuscules, chiffres, années).
+
+---
+
+### Petit rappel technique pour ton environnement
+
+Comme tu es en **dual-boot**, assure-toi d'avoir installé les pilotes propriétaires (NVIDIA ou AMD) sur ta partition Kali. Sans ces pilotes, Hashcat ne pourra pas utiliser ta carte graphique et tournera au ralenti.
+
+Si tu veux vérifier si ton GPU est prêt, tape :
+`hashcat -I` (C'est un i majuscule).
+
+Est-ce que tu as déjà une cible précise (ton propre routeur par exemple) pour vérifier si la capture fonctionne bien ?

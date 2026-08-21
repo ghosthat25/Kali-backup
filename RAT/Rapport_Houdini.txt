@@ -1,0 +1,70 @@
+===============================================================================
+                    RAPPORT D'ANALYSE TECHNIQUE : H-WORM (HOUDINI)
+===============================================================================
+Date          : 08 Mai 2026
+Auteur        : MisterH
+Objet         : Étude du vecteur d'infection par support amovible
+Classification : Interne / Sécurité Informatique
+===============================================================================
+
+1. RÉSUMÉ EXÉCUTIF
+------------------
+Le ver Houdini (H-Worm) est un cheval de Troie (RAT) basé sur l'interpréteur 
+VBScript de Windows. Sa dangerosité repose sur sa capacité de propagation 
+automatisée via les clés USB et son utilisation de composants système 
+légitimes pour échapper à la détection.
+
+2. MÉCANISME DE PROPAGATION (VECTEUR USB)
+-----------------------------------------
+Houdini utilise une technique d'ingénierie sociale dite de "masquage" :
+
+* CACHAGE : Il utilise l'attribut système (+s +h) pour rendre invisibles les 
+  dossiers réels de l'utilisateur sur la racine de la clé USB.
+* USURPATION : Il génère des fichiers raccourcis (.LNK) portant le nom et 
+  l'icône des dossiers originaux.
+* EXÉCUTION : Le clic de l'utilisateur déclenche une chaîne d'exécution :
+    1. Appel de 'wscript.exe' pour lancer le script malveillant.
+    2. Appel de 'explorer.exe' pour ouvrir le dossier réel (diversion).
+
+3. ANALYSE DU PAYLOAD (CHARGE UTILE)
+------------------------------------
+Une fois le système compromis, le malware assure son cycle de vie :
+
+A. PERSISTANCE :
+   Copie du script dans %AppData% et création d'une clé de registre 'Run' :
+   HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+
+B. COMMUNICATION C2 (Command & Control) :
+   Utilisation du protocole HTTP (port par défaut : 5552) pour exfiltrer :
+   - Nom de l'ordinateur et de l'utilisateur.
+   - Version du système d'exploitation.
+   - Modèle du processeur et de l'Antivirus.
+
+C. CAPACITÉS DU RAT :
+   - Exécution de commandes shell distantes.
+   - Téléchargement et exécution de fichiers tiers (.exe, .dll).
+   - Capture d'écran et vol de mots de passe.
+
+4. COMPARAISON TECHNIQUE : SIMULATION "MISTERH"
+-----------------------------------------------
+Dans le cadre de l'audit, une modernisation du vecteur a été testée :
+
++----------------------+-----------------------+-----------------------+
+| Caractéristique      | Houdini (Classique)   | Simulation MisterH    |
++----------------------+-----------------------+-----------------------+
+| Format du code       | Script VBS (Clair)    | DLL C++ (Compilé)     |
+| Camouflage           | Extension .vbs        | Extension .dat        |
+| Stratégie Défense    | Analyse Signature     | Exclusion PowerShell  |
+| Niveau Privilège     | Utilisateur Standard  | Élévation UAC (RunAs) |
++----------------------+-----------------------+-----------------------+
+
+5. RECOMMANDATIONS DE SÉCURITÉ
+------------------------------
+* Bloquer l'exécution de Windows Script Host (WSH) via GPO.
+* Interdire l'exécution automatique (AutoRun) sur les périphériques amovibles.
+* Configurer l'UAC au niveau "Toujours m'avertir".
+* Sensibilisation des utilisateurs à l'identification des fichiers raccourcis.
+
+===============================================================================
+                            FIN DU RAPPORT
+===============================================================================

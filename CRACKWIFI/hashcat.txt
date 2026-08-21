@@ -1,0 +1,19 @@
+hashcat -m 22000 capture.hc22000 /usr/share/wordlists/rockyou.txt -r /usr/share/hashcat/rules/best64.rule
+
+
+
+
+
+
+
+best64.rule : Une petite règle qui fait les transformations les plus courantes. Très rapide et souvent suffisante.
+
+rockyou-30000.rule : Basée sur les changements les plus fréquents observés dans la fuite RockYou.
+
+dive.rule : Une règle extrêmement complète (très longue) qui teste presque tout ce qui est imaginable.
+
+
+
+
+
+sudo wifite --dict /usr/share/wordlists/rockyou.txt
